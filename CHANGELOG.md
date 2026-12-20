@@ -1,3 +1,11 @@
+## 2.1.1
+
+### Licensing and packaging
+
+- Publish the [MIT License](https://github.com/stescobedo92/AnyDataBaseFluent/blob/v2.1.1/LICENSE) for the library and the optional `adbf` tool.
+- Declare the MIT license in both package manifests and include the full license text in each package.
+- Verify the license metadata and bundled files in CI. The public API and SQL output are unchanged.
+
 ## 2.1.0
 
 ### Schema generation

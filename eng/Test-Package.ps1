@@ -5,32 +5,48 @@ $root = Split-Path $PSScriptRoot
 $id = 'BinaryCoffee.AnyDataBaseFluent'
 $version = ([xml](Get-Content -Raw "$root/AnyDataBaseFluent/AnyDataBaseFluent.csproj")).Project.PropertyGroup.Version
 $feed = Join-Path $root 'artifacts'
-$package = [IO.Compression.ZipFile]::OpenRead("$feed/$id.$version.nupkg")
-try {
-    $reader = [IO.StreamReader]::new($package.GetEntry("$id.nuspec").Open())
-    try { $metadata = ([xml]$reader.ReadToEnd()).package.metadata }
-    finally { $reader.Dispose() }
+$notes = (Get-Content -Raw "$root/CHANGELOG.md").Trim().ReplaceLineEndings()
 
-    if ($metadata.id -cne $id -or $metadata.version -ne $version -or
-        $metadata.icon -cne 'binarycoffee.png' -or $metadata.readme -cne 'README.md' -or
-        $metadata.iconUrl -or $metadata.dependencies.group.dependency -or
-        !$package.GetEntry('lib/net10.0/AnyDataBaseFluent.dll')) {
-        throw 'Unexpected NuGet package metadata or dependencies.'
-    }
+function Test-PackageContents([string]$packageId, [string]$readmeFile) {
+    $package = [IO.Compression.ZipFile]::OpenRead("$feed/$packageId.$version.nupkg")
+    try {
+        $reader = [IO.StreamReader]::new($package.GetEntry("$packageId.nuspec").Open())
+        try { $metadata = ([xml]$reader.ReadToEnd()).package.metadata }
+        finally { $reader.Dispose() }
 
-    $notes = (Get-Content -Raw "$root/CHANGELOG.md").Trim().ReplaceLineEndings()
-    if ($metadata.releaseNotes.Trim().ReplaceLineEndings() -cne $notes) {
-        throw 'The package release notes differ from CHANGELOG.md.'
-    }
+        if ($metadata.id -cne $packageId -or $metadata.version -ne $version -or
+            $metadata.icon -cne 'binarycoffee.png' -or $metadata.readme -cne 'README.md' -or
+            $metadata.iconUrl) {
+            throw "Unexpected metadata in $packageId."
+        }
+        if ($metadata.license.type -cne 'expression' -or $metadata.license.InnerText -cne 'MIT') {
+            throw "Expected the MIT license expression in $packageId."
+        }
+        if ($packageId -eq $id -and ($metadata.dependencies.group.dependency -or
+            !$package.GetEntry('lib/net10.0/AnyDataBaseFluent.dll'))) {
+            throw 'Unexpected library assembly or dependencies.'
+        }
+        if ($metadata.releaseNotes.Trim().ReplaceLineEndings() -cne $notes) {
+            throw "Release notes in $packageId differ from CHANGELOG.md."
+        }
 
-    foreach ($file in 'image/binarycoffee.png', 'README.md') {
-        $stream = $package.GetEntry((Split-Path $file -Leaf)).Open()
-        try { $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)) }
-        finally { $stream.Dispose() }
-        if ($hash -ne (Get-FileHash "$root/$file").Hash) { throw "Package mismatch for $file" }
+        $files = @{ 'binarycoffee.png' = 'image/binarycoffee.png'; 'README.md' = $readmeFile; 'LICENSE' = 'LICENSE' }
+        foreach ($name in $files.Keys) {
+            $entry = $package.GetEntry($name)
+            if (!$entry) { throw "Missing $name in $packageId." }
+            $stream = $entry.Open()
+            try { $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)) }
+            finally { $stream.Dispose() }
+            if ($hash -ne (Get-FileHash "$root/$($files[$name])").Hash) {
+                throw "File mismatch for $name in $packageId."
+            }
+        }
     }
+    finally { $package.Dispose() }
 }
-finally { $package.Dispose() }
+
+Test-PackageContents $id 'README.md'
+Test-PackageContents "$id.Cli" 'docs/schema-tools.md'
 
 # A fresh package cache prevents a previously installed build from hiding mistakes.
 $dotnet = (Get-Command dotnet -CommandType Application | Select-Object -First 1).Source

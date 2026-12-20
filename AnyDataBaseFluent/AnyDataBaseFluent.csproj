@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>BinaryCoffee.AnyDataBaseFluent</PackageId>
-    <Version>2.1.0</Version>
+    <Version>2.1.1</Version>
     <Title>$(PackageId)</Title>
     <Authors>Sergio Triana Escobedo</Authors>
     <Company>Binary Coffee</Company>
@@ -13,11 +13,13 @@
     <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
     <PackageTags>sql;ddl;schema;fluent;database;sqlserver;sqlite;postgresql;mysql;oracle;firebird;access</PackageTags>
     <PackageIcon>binarycoffee.png</PackageIcon>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../CHANGELOG.md'))</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="../LICENSE" Pack="true" PackagePath="/" />
     <None Include="../image/binarycoffee.png" Pack="true" PackagePath="/" />
     <None Include="../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>

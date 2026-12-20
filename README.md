@@ -4,29 +4,29 @@
 
 Build a database schema in C# and generate a SQL script for review. The .NET 10 library has no runtime package dependencies. Schema generation works offline. Optional catalog readers accept an open ADO.NET connection.
 
-[NuGet package](https://www.nuget.org/packages/BinaryCoffee.AnyDataBaseFluent/) · [Source and tests](https://github.com/stescobedo92/AnyDataBaseFluent) · [Release notes](https://github.com/stescobedo92/AnyDataBaseFluent/releases)
+[NuGet package](https://www.nuget.org/packages/BinaryCoffee.AnyDataBaseFluent/) · [Source and tests](https://github.com/stescobedo92/AnyDataBaseFluent) · [Release notes](https://github.com/stescobedo92/AnyDataBaseFluent/releases) · [MIT License](https://github.com/stescobedo92/AnyDataBaseFluent/blob/master/LICENSE)
 
 ## Install
 
-These examples target version 2.1.0. For an unpublished build, run the development commands below and add `--source /path/to/artifacts` to the package command. For a new console application, use the .NET 10 SDK.
+For a new console application, use the .NET 10 SDK.
 
 ```sh
 dotnet new console --name ShopSchema --framework net10.0
 cd ShopSchema
-dotnet package add BinaryCoffee.AnyDataBaseFluent --version 2.1.0
+dotnet package add BinaryCoffee.AnyDataBaseFluent --version 2.1.1
 ```
 
 For an existing .NET 10 project, use the Visual Studio Package Manager Console.
 
 ```powershell
-Install-Package BinaryCoffee.AnyDataBaseFluent -Version 2.1.0
+Install-Package BinaryCoffee.AnyDataBaseFluent -Version 2.1.1
 ```
 
 Or add the package reference to your project file and run `dotnet restore`.
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="BinaryCoffee.AnyDataBaseFluent" Version="2.1.0" />
+  <PackageReference Include="BinaryCoffee.AnyDataBaseFluent" Version="2.1.1" />
 </ItemGroup>
 ```
 
@@ -146,6 +146,8 @@ Use `UsingSchema("Sales")` on a database to qualify its tables. A table can over
 Version 2 targets `net10.0` only. The fluent interfaces and `DatabaseFactory.Create` remain the public entry points. Rebuild custom subclasses against the new provider constructors and typed factories. Review existing names, lengths, expressions and generated scripts before deployment. Columns and constraints that were previously omitted now appear in the script.
 
 ## Development
+
+To test an unpublished build, run these commands and add `--source /path/to/artifacts` to the package installation command.
 
 ```sh
 dotnet restore --locked-mode

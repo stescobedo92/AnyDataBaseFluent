@@ -8,7 +8,7 @@ From the repository root, install the local package into an isolated directory.
 
 ```sh
 dotnet pack AnyDataBaseFluent.Cli/AnyDataBaseFluent.Cli.csproj -c Release -o artifacts
-dotnet tool install BinaryCoffee.AnyDataBaseFluent.Cli --version 2.1.0 --source ./artifacts --tool-path ./artifacts/tools
+dotnet tool install BinaryCoffee.AnyDataBaseFluent.Cli --version 2.1.1 --source ./artifacts --tool-path ./artifacts/tools
 ./artifacts/tools/adbf --help
 ```
 
@@ -99,3 +99,7 @@ In C#, call `SqliteScaffolder.Read(openConnection)` from `AnyDataBaseFluent.Sche
 SQLite import reads ordinary tables in `main`, mapped integer, text and real columns, scalar defaults, explicit references, primary and unique keys, simple numeric checks and supported indexes. SQLite metadata lacks original constraint names, so imported keys can receive generated names. Types normalize to SQLite storage classes. Views, triggers and data are outside the import. Review unsupported constructs such as generated columns, cascading actions, expression indexes, arbitrary SQL defaults, strict tables and complex checks separately.
 
 For ADO.NET providers exposing compatible `Tables` and `Columns` collections, use `CatalogScaffolder.ReadColumns(openConnection, DatabaseType.SQLSERVER, "dbo")`. This imports base tables, mapped column types, sizes and nullability only. Add identities, constraints, indexes and defaults before using this output for migrations. The implementation has been checked with SQL Server LocalDB.
+
+## License
+
+The library and the `adbf` tool are distributed under the [MIT License](https://github.com/stescobedo92/AnyDataBaseFluent/blob/master/LICENSE).
