@@ -135,6 +135,13 @@
       },
       "BinaryCoffee.AnyDataBaseFluent": {
         "type": "Project"
+      },
+      "BinaryCoffee.AnyDataBaseFluent.Cli": {
+        "type": "Project",
+        "dependencies": {
+          "BinaryCoffee.AnyDataBaseFluent": "[2.1.0, )",
+          "Microsoft.Data.Sqlite": "[10.0.16, )"
+        }
       }
     }
   }

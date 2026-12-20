@@ -1,0 +1,15 @@
+{
+  "provider": "SQLITE",
+  "tables": [
+    {
+      "name": "Products",
+      "columns": [
+        { "name": "TenantId", "type": "Int", "notNull": true },
+        { "name": "Sku", "type": "VarChar", "size": 32, "notNull": true }
+      ],
+      "keys": [
+        { "kind": "PrimaryKey", "name": "PK_Products", "columns": ["TenantId", "Sku"] }
+      ]
+    }
+  ]
+}

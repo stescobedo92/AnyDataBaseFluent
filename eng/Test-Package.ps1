@@ -57,7 +57,20 @@ try {
             throw "README example $($i + 1) produced different SQL."
         }
     }
-    Write-Host "Verified $id $version and both README examples."
+    & $dotnet tool install "$id.Cli" --version $version --source $feed --tool-path ../tools
+    $cli = if ($IsWindows) { '../tools/adbf.exe' } else { '../tools/adbf' }
+    $example = "$root/examples/shop-v2.json"
+    & $cli validate $example
+    $expected = & $cli generate $example
+    $code = & $cli code $example
+    Set-Content -LiteralPath Program.cs -Value $code
+    Add-Content -LiteralPath Program.cs -Value 'await database.WriteAsync(Console.Out);'
+    & $dotnet build --configuration Release --no-restore
+    $actual = & $dotnet bin/Release/net10.0/ShopSchema.dll
+    if (($actual -join "`n") -cne ($expected -join "`n")) {
+        throw 'Generated C# did not reproduce the CLI output.'
+    }
+    Write-Host "Verified $id $version, the README examples, the installed CLI and generated C#."
 }
 finally {
     Pop-Location

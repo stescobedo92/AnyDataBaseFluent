@@ -1,0 +1,34 @@
+{
+  "provider": "SQLITE",
+  "tables": [
+    {
+      "name": "OrderLines",
+      "columns": [
+        { "name": "Id", "type": "Int", "identity": true, "primaryKey": true },
+        { "name": "TenantId", "type": "Int", "notNull": true },
+        { "name": "Sku", "type": "VarChar", "size": 32, "notNull": true },
+        { "name": "Quantity", "type": "Int", "default": 1, "check": "Quantity > 0" }
+      ],
+      "keys": [
+        {
+          "kind": "ForeignKey", "name": "FK_Lines_Products", "columns": ["TenantId", "Sku"],
+          "referencedTable": "Products", "referencedColumns": ["TenantId", "Sku"]
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "columns": [
+        { "name": "TenantId", "type": "Int", "notNull": true },
+        { "name": "Sku", "type": "VarChar", "size": 32, "notNull": true },
+        { "name": "Stock", "type": "Int", "notNull": true, "default": 0 }
+      ],
+      "keys": [
+        { "kind": "PrimaryKey", "name": "PK_Products", "columns": ["TenantId", "Sku"] }
+      ],
+      "indexes": [
+        { "name": "IX_Available", "columns": ["TenantId", "Stock"], "filter": "Stock > 0" }
+      ]
+    }
+  ]
+}

@@ -48,6 +48,25 @@ internal static class SqlDialect
         return quoted;
     }
 
+    internal static string[] QuoteColumns(this DatabaseType provider, string[] names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        if (names.Length == 0)
+            throw new ArgumentException("Specify at least one column.", nameof(names));
+        var result = new string[names.Length];
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < names.Length; i++)
+        {
+            result[i] = provider.Quote(names[i]);
+            if (!seen.Add(result[i]))
+                throw new ArgumentException("Repeated column in a key or index.", nameof(names));
+        }
+        return result;
+    }
+
+    internal static string Qualified(string? schema, string name) =>
+        schema is null ? name : string.Concat(schema, ".", name);
+
     public static string? UseDatabase(this DatabaseType provider, string name)
     {
         if (provider is SQLSERVER or MYSQL)
@@ -64,7 +83,7 @@ internal static class SqlDialect
         };
     }
 
-    public static void WriteQualifiedName(this StreamWriter writer, string? schema, string name)
+    public static void WriteQualifiedName(this TextWriter writer, string? schema, string name)
     {
         if (schema is not null)
         {

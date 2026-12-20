@@ -1,3 +1,22 @@
+## 2.1.0
+
+### Schema generation
+
+- Map model properties with typed lambda selectors and define typed literal defaults.
+- Add composite primary, unique and foreign keys. Generate unique, multi-column and supported filtered indexes.
+- Order tables by foreign keys, validate local key targets, reject cycles and stream asynchronously with cancellation.
+
+### Schema tooling
+
+- Compare schema definitions and capture increasing versions to generate forward and rollback SQL. Dropping tables or columns requires explicit opt-in.
+- Read SQLite catalogs and common ADO.NET table and column metadata. Export validated JSON and compilable fluent C#.
+- Package the optional adbf .NET tool separately. Validate, generate, compare, migrate and scaffold from the terminal.
+
+### Compatibility
+
+- Existing fluent interfaces remain unchanged. In-script references must match a primary or unique key. Cyclic table dependencies now fail before writing.
+- Keep the core library dependency-free. The separate CLI includes Microsoft.Data.Sqlite for read-only catalog import.
+
 ## 2.0.0
 
 ### Breaking changes

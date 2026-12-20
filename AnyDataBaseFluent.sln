@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnyDataBaseFluent", "AnyDat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnyDataBaseFluent.Tests", "AnyDataBaseFluent.Tests\AnyDataBaseFluent.Tests.csproj", "{821F1ECE-644D-49C3-AA2A-FDBE553123B9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnyDataBaseFluent.Cli", "AnyDataBaseFluent.Cli\AnyDataBaseFluent.Cli.csproj", "{9C1ED109-A408-408B-A190-78E1A4770FA3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{821F1ECE-644D-49C3-AA2A-FDBE553123B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{821F1ECE-644D-49C3-AA2A-FDBE553123B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{821F1ECE-644D-49C3-AA2A-FDBE553123B9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9C1ED109-A408-408B-A190-78E1A4770FA3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9C1ED109-A408-408B-A190-78E1A4770FA3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9C1ED109-A408-408B-A190-78E1A4770FA3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9C1ED109-A408-408B-A190-78E1A4770FA3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

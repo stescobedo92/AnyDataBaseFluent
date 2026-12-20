@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>adbf</ToolCommandName>
+    <PackageId>BinaryCoffee.AnyDataBaseFluent.Cli</PackageId>
+    <Version>2.1.0</Version>
+    <Authors>Sergio Triana Escobedo</Authors>
+    <Description>Generate, validate, compare and scaffold database schemas with AnyDataBaseFluent.</Description>
+    <RepositoryUrl>https://github.com/stescobedo92/AnyDataBaseFluent</RepositoryUrl>
+    <PackageIcon>binarycoffee.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AnyDataBaseFluent/AnyDataBaseFluent.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <None Include="../image/binarycoffee.png" Pack="true" PackagePath="/" />
+    <None Include="../docs/schema-tools.md" Pack="true" PackagePath="/README.md" />
+    <InternalsVisibleTo Include="AnyDataBaseFluent.Tests" />
+  </ItemGroup>
+</Project>

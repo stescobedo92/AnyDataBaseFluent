@@ -23,6 +23,7 @@ jobs:
       - run: dotnet restore --locked-mode
       - run: dotnet test -c Release --no-restore
       - run: dotnet pack AnyDataBaseFluent/AnyDataBaseFluent.csproj -c Release --no-build -o artifacts
+      - run: dotnet pack AnyDataBaseFluent.Cli/AnyDataBaseFluent.Cli.csproj -c Release --no-build -o artifacts
       - name: Verify package contents and run README examples
         shell: pwsh
         run: ./eng/Test-Package.ps1

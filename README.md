@@ -2,31 +2,31 @@
 
 ![Binary Coffee](https://raw.githubusercontent.com/stescobedo92/AnyDataBaseFluent/master/image/binarycoffee.png)
 
-Build a database schema in C# and write a SQL script to a `StreamWriter`. The library runs on .NET 10, has no runtime package dependencies and never opens a database connection. Review the script before applying it with your database client.
+Build a database schema in C# and generate a SQL script for review. The .NET 10 library has no runtime package dependencies. Schema generation works offline. Optional catalog readers accept an open ADO.NET connection.
 
 [NuGet package](https://www.nuget.org/packages/BinaryCoffee.AnyDataBaseFluent/) · [Source and tests](https://github.com/stescobedo92/AnyDataBaseFluent) · [Release notes](https://github.com/stescobedo92/AnyDataBaseFluent/releases)
 
 ## Install
 
-For a new console application, run these commands with the .NET 10 SDK.
+These examples target version 2.1.0. For an unpublished build, run the development commands below and add `--source /path/to/artifacts` to the package command. For a new console application, use the .NET 10 SDK.
 
 ```sh
 dotnet new console --name ShopSchema --framework net10.0
 cd ShopSchema
-dotnet package add BinaryCoffee.AnyDataBaseFluent --version 2.0.0
+dotnet package add BinaryCoffee.AnyDataBaseFluent --version 2.1.0
 ```
 
 For an existing .NET 10 project, use the Visual Studio Package Manager Console.
 
 ```powershell
-Install-Package BinaryCoffee.AnyDataBaseFluent -Version 2.0.0
+Install-Package BinaryCoffee.AnyDataBaseFluent -Version 2.1.0
 ```
 
 Or add the package reference to your project file and run `dotnet restore`.
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="BinaryCoffee.AnyDataBaseFluent" Version="2.0.0" />
+  <PackageReference Include="BinaryCoffee.AnyDataBaseFluent" Version="2.1.0" />
 </ItemGroup>
 ```
 
@@ -106,6 +106,18 @@ CREATE TABLE "Products" (
 );
 ```
 
+## Schema tools in 2.1
+
+The [schema tools guide](https://github.com/stescobedo92/AnyDataBaseFluent/blob/master/docs/schema-tools.md) covers typed selectors, literal defaults, composite keys, filtered indexes, automatic dependency ordering and asynchronous output. It also shows how to compare schemas, generate versioned migrations, read existing catalogs and use the optional `adbf` CLI.
+
+From a checkout, run the following commands to try both [example schemas](https://github.com/stescobedo92/AnyDataBaseFluent/tree/master/examples).
+
+```sh
+dotnet run --project AnyDataBaseFluent.Cli -- validate examples/shop-v2.json
+dotnet run --project AnyDataBaseFluent.Cli -- diff examples/shop-v1.json examples/shop-v2.json
+dotnet run --project AnyDataBaseFluent.Cli -- generate examples/shop-v2.json
+```
+
 ## Provider behavior
 
 | DatabaseType | Database selection and constraints |
@@ -118,7 +130,7 @@ CREATE TABLE "Products" (
 | `SQLITE` | The connection selects the file. Text lengths do not impose a limit. |
 | `ACCESS` | The connection selects the file. Run one statement at a time. `Check` is unsupported. |
 
-Use `UsingSchema("Sales")` on a database to qualify its tables. A table can override this with `UsingSchema("Inventory", true)`. A reference inherits the table schema unless overridden on the column or constraint. SQLite, Access and Firebird reject explicit schema qualification. Define referenced tables first.
+Use `UsingSchema("Sales")` on a database to qualify its tables. A table can override this with `UsingSchema("Inventory", true)`. A reference inherits the table schema unless overridden on the column or constraint. SQLite, Access and Firebird reject explicit schema qualification. Tables in the same script are ordered by their foreign keys. References to external tables must already exist when applying the script.
 
 ## Types and safety
 
@@ -139,4 +151,6 @@ Version 2 targets `net10.0` only. The fluent interfaces and `DatabaseFactory.Cre
 dotnet restore --locked-mode
 dotnet test -c Release --no-restore
 dotnet pack AnyDataBaseFluent/AnyDataBaseFluent.csproj -c Release --no-build -o artifacts
+dotnet pack AnyDataBaseFluent.Cli/AnyDataBaseFluent.Cli.csproj -c Release --no-build -o artifacts
+pwsh -File eng/Test-Package.ps1
 ```

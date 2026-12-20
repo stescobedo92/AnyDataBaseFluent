@@ -57,16 +57,24 @@ public abstract partial class ConstraintBase(DatabaseType provider) : IConstrain
 
     public IConstraint WithExpression(string expression)
     {
+        (_checkColumn, _check) = ParseComparison(provider, expression);
+        return this;
+    }
+
+    internal static (string Column, string Sql) ParseComparison(DatabaseType dialect, string expression)
+    {
         ArgumentNullException.ThrowIfNull(expression);
         var match = expression.Length <= 256 ? Comparison().Match(expression) : Match.Empty;
         if (!match.Success || !long.TryParse(match.Groups[3].ValueSpan, NumberStyles.AllowLeadingSign,
                 CultureInfo.InvariantCulture, out long number))
             throw new ArgumentException("Expected one column compared to a signed integer.", nameof(expression));
 
-        _checkColumn = provider.Quote(match.Groups[1].Value);
-        _check = string.Create(CultureInfo.InvariantCulture, $"{_checkColumn} {match.Groups[2].Value} {number}");
-        return this;
+        var column = dialect.Quote(match.Groups[1].Value);
+        return (column, string.Create(CultureInfo.InvariantCulture, $"{column} {match.Groups[2].Value} {number}"));
     }
+
+    internal TableReference? Reference(string? schema) =>
+        _table is null ? null : new(_table, [_column!], _schema ?? schema);
 
     internal void Validate(string? owner)
     {
@@ -91,7 +99,7 @@ public abstract partial class ConstraintBase(DatabaseType provider) : IConstrain
         WriteTo(writer, null, null);
     }
 
-    internal void WriteTo(StreamWriter writer, string? schema, string? owner)
+    internal void WriteTo(TextWriter writer, string? schema, string? owner)
     {
         if (Name is not null)
         {
