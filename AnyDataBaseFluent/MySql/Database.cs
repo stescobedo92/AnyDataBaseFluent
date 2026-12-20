@@ -1,22 +1,10 @@
-﻿#region License
 // Copyright 2021 Sergio Triana Escobedo
-#endregion
 
-using System.IO;
-using AnyDataBaseFluent.Interfaces;
+using AnyDataBaseFluent.EnumTypes;
 
-namespace AnyDataBaseFluent.MySql
+namespace AnyDataBaseFluent.MySql;
+
+public class Database() : DatabaseBase(DatabaseType.MYSQL)
 {
-	public class Database : DatabaseBase
-	{
-		protected override ITable CreateTable() => new Table();
-
-		protected override void WriteUse(StreamWriter writer)
-		{
-			if (!string.IsNullOrEmpty(Name))
-			{
-				writer.WriteLine($"USE `{Name}`");
-			}
-		}
-	}
+    protected override TableBase CreateTable() => new Table();
 }

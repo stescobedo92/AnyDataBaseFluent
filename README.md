@@ -1,130 +1,142 @@
-# AnyDataBaseFluent
+# BinaryCoffee.AnyDataBaseFluent
 
-![NuGet Version](https://img.shields.io/nuget/v/BinaryCoffee.AnyDataBaseFluent?style=flat-square)
-![Build Status](https://github.com/stescobedo92/AnyDataBaseFluent/actions/workflows/dotnet.yml/badge.svg)
-![License](https://img.shields.io/github/license/stescobedo92/AnyDataBaseFluent?style=flat-square)
+![Binary Coffee](https://raw.githubusercontent.com/stescobedo92/AnyDataBaseFluent/master/image/binarycoffee.png)
 
-**AnyDataBaseFluent** is a versatile and intuitive C# library designed to fluently create database schemas for a variety of database management systems. It simplifies the process of generating SQL scripts using a readable and expressive fluent interface.
+Build a database schema in C# and write a SQL script to a `StreamWriter`. The library runs on .NET 10, has no runtime package dependencies and never opens a database connection. Review the script before applying it with your database client.
 
-## ?? Supported Databases
+[NuGet package](https://www.nuget.org/packages/BinaryCoffee.AnyDataBaseFluent/) · [Source and tests](https://github.com/stescobedo92/AnyDataBaseFluent) · [Release notes](https://github.com/stescobedo92/AnyDataBaseFluent/releases)
 
-The library currently supports the creation of schema scripts for the following databases:
+## Install
 
-- **Microsoft SQL Server**
-- **MySQL**
-- **PostgreSQL**
-- **Oracle**
-- **SQLite**
-- **Firebird**
-- **Microsoft Access**
+For a new console application, run these commands with the .NET 10 SDK.
 
-## ?? Installation
-
-You can install `AnyDataBaseFluent` via the NuGet Package Manager console:
-
-```bash
-Install-Package BinaryCoffee.AnyDataBaseFluent
+```sh
+dotnet new console --name ShopSchema --framework net10.0
+cd ShopSchema
+dotnet package add BinaryCoffee.AnyDataBaseFluent --version 2.0.0
 ```
 
-Or via the .NET CLI:
+For an existing .NET 10 project, use the Visual Studio Package Manager Console.
 
-```bash
-dotnet add package BinaryCoffee.AnyDataBaseFluent
+```powershell
+Install-Package BinaryCoffee.AnyDataBaseFluent -Version 2.0.0
 ```
 
-## ?? Usage
+Or add the package reference to your project file and run `dotnet restore`.
 
-Below is an example of how to use `AnyDataBaseFluent` to define a database schema with tables, columns, and constraints, and then generate the corresponding SQL script.
+```xml
+<ItemGroup>
+  <PackageReference Include="BinaryCoffee.AnyDataBaseFluent" Version="2.0.0" />
+</ItemGroup>
+```
 
-### C# Fluent Definitions
+## SQL Server example
+
+Replace `Program.cs` with this example and run `dotnet run`. It creates `shop.sql` in the working directory. Choose a new path if that file already exists. The script assumes an existing `Shop` database with the `dbo` schema.
 
 ```csharp
+using System.Data;
+using System.IO;
 using AnyDataBaseFluent;
 using AnyDataBaseFluent.EnumTypes;
+
+var db = DatabaseFactory.Create(DatabaseType.SQLSERVER)
+    .WithName("Shop")
+    .HasTable(t => t.WithName("Companies")
+        .HasColumn(c => c.WithName("Id").OfType(SqlDbType.Int)
+            .IsAutoIncrementing()
+            .HasConstraint(k => k.OfType(ConstraintType.PrimaryKey))
+            .HasConstraint(k => k.OfType(ConstraintType.NotNull)))
+        .HasColumn(c => c.WithName("Name").OfType(SqlDbType.NVarChar, 80)
+            .HasConstraint(k => k.OfType(ConstraintType.NotNull))))
+    .HasTable(t => t.WithName("Orders")
+        .HasColumn(c => c.WithName("CompanyId").OfType(SqlDbType.Int)
+            .HasConstraint(k => k.WithName("FK_Orders_Companies")
+                .OfType(ConstraintType.ForeignKey).HasReferenceTo("Companies", "Id")))
+        .HasColumn(c => c.WithName("Quantity").OfType(SqlDbType.Int)
+            .HasConstraint(k => k.OfType(ConstraintType.NotNull))
+            .HasConstraint(k => k.OfType(ConstraintType.Check).WithExpression("Quantity > 0"))));
+
+using var writer = new StreamWriter(File.Open("shop.sql", FileMode.CreateNew, FileAccess.Write));
+db.Write(writer);
+```
+
+The resulting `shop.sql` contains the following statements.
+
+```sql
+USE [Shop];
+CREATE TABLE [dbo].[Companies] (
+    [Id] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [Name] NVARCHAR(80) NOT NULL
+);
+CREATE TABLE [dbo].[Orders] (
+    [CompanyId] INT,
+    [Quantity] INT NOT NULL CHECK ([Quantity] > 0),
+    CONSTRAINT [FK_Orders_Companies] FOREIGN KEY ([CompanyId]) REFERENCES [dbo].[Companies] ([Id])
+);
+```
+
+## SQLite example
+
+Run this second example on its own. It writes a script to standard output. Enable foreign keys on each SQLite connection when applying scripts with references.
+
+```csharp
+using System;
 using System.Data;
+using System.IO;
+using AnyDataBaseFluent;
+using AnyDataBaseFluent.EnumTypes;
 
-// Initialize the database writer (e.g., StringWriter or StreamWriter)
-using var writer = new StreamWriter("script.sql");
-
-DatabaseFactory.Create(DatabaseType.SQLSERVER)
-    .WithName("AnyBusiness")
-    .UsingSchema("Test")
-    .HasTable(table => table
-        .WithName("Companies")
-        .HasColumn(column => column
-            .WithName("Id")
-            .OfType(SqlDbType.Int)
+using var writer = new StreamWriter(Console.OpenStandardOutput());
+DatabaseFactory.Create(DatabaseType.SQLITE)
+    .HasTable(t => t.WithName("Products")
+        .HasColumn(c => c.WithName("Id").OfType(SqlDbType.Int)
             .IsAutoIncrementing()
-            .HasConstraint(c => c.OfType(ConstraintType.NotNull))
-            .HasConstraint(c => c.OfType(ConstraintType.PrimaryKey).WithName("PK_Companies_Id"))
-        )
-        .HasColumn(column => column
-            .WithName("Name")
-            .OfType(SqlDbType.NVarChar, 100)
-            .HasConstraint(c => c.OfType(ConstraintType.NotNull))
-        )
-    )
-    .HasTable(table => table
-        .WithName("Employees")
-        .HasColumn(column => column
-            .WithName("Id")
-            .OfType(SqlDbType.Int)
-            .IsAutoIncrementing()
-            .HasConstraint(c => c.OfType(ConstraintType.NotNull))
-            .HasConstraint(c => c.OfType(ConstraintType.PrimaryKey).WithName("PK_Employees_Id"))
-        )
-        .HasColumn(column => column
-            .WithName("CompanyId")
-            .OfType(SqlDbType.Int)
-            .HasConstraint(c => c.OfType(ConstraintType.NotNull))
-            .HasConstraint(c => c
-                .WithName("FK_Employees_CompanyId")
-                .OfType(ConstraintType.ForeignKey)
-                .HasReferenceTo("Companies", "Id")
-            )
-        )
-        .HasColumn(column => column
-            .WithName("Name")
-            .OfType(SqlDbType.NVarChar, 50)
-            .HasConstraint(c => c.OfType(ConstraintType.NotNull))
-        )
-        .HasColumn(column => column
-            .WithName("Bio")
-            .OfType(SqlDbType.NVarChar, ColumnSize.Max)
-        )
-    )
+            .HasConstraint(k => k.OfType(ConstraintType.PrimaryKey)))
+        .HasColumn(c => c.WithName("Sku").OfType(SqlDbType.VarChar, 40)
+            .HasConstraint(k => k.OfType(ConstraintType.NotNull))
+            .HasConstraint(k => k.OfType(ConstraintType.Unique))))
     .Write(writer);
 ```
 
-### Generated SQL Output
-
-The code above creates a script similar to:
-
 ```sql
-USE [AnyBusiness]
-
-CREATE TABLE [Test].[Companies]
-(
-    [Id] INT IDENTITY NOT NULL CONSTRAINT [PK_Companies_Id] PRIMARY KEY,
-    [Name] NVARCHAR ( 100 ) NOT NULL,
-)
-
-CREATE TABLE [Test].[Employees]
-(
-    [Id] INT IDENTITY NOT NULL CONSTRAINT [PK_Employees_Id] PRIMARY KEY,
-    [CompanyId] INT NOT NULL CONSTRAINT [FK_Employees_CompanyId] FOREIGN KEY REFERENCES [Companies] ( [Id] ),
-    [Name] NVARCHAR ( 50 ) NOT NULL,
-    [Bio] NVARCHAR ( MAX ),
-)
+CREATE TABLE "Products" (
+    "Id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "Sku" TEXT NOT NULL UNIQUE
+);
 ```
 
-## ?? Contributing
+## Provider behavior
 
-Contributions are welcome! If you find a bug or want to add a feature (like support for a new database), please feel free to submit a pull request or open an issue.
+| DatabaseType | Database selection and constraints |
+| --- | --- |
+| `SQLSERVER` | `WithName` emits `USE`. The default schema is `dbo`. |
+| `POSTGRESQL` | `WithName` emits a psql `\connect` command. Omit it for SQL-only clients. |
+| `MYSQL` | Use MySQL 8.0.16+ for enforced checks. Tables use InnoDB and table-level foreign keys. |
+| `ORACLE` | `WithName` sets the current schema. Use the exact case of the schema name. |
+| `FIREBIRD` | Target Firebird 4+. `WithName` accepts an isql database alias. Omit it for SQL-only clients. |
+| `SQLITE` | The connection selects the file. Text lengths do not impose a limit. |
+| `ACCESS` | The connection selects the file. Run one statement at a time. `Check` is unsupported. |
 
-## ?? License
+Use `UsingSchema("Sales")` on a database to qualify its tables. A table can override this with `UsingSchema("Inventory", true)`. A reference inherits the table schema unless overridden on the column or constraint. SQLite, Access and Firebird reject explicit schema qualification. Define referenced tables first.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Types and safety
 
----
-*Copyright � Sergio Triana Escobedo*
+- Use `SqlDbType.Int`, `BigInt`, `SmallInt`, `Bit`, `Float`, `Date`, `DateTime`, `DateTime2` or `UniqueIdentifier` without a size. Supply a positive length for `Char`, `NChar`, `VarChar` and `NVarChar`. Use `ColumnSize.Max` for large variable-length text. The generator rejects unsupported types and sizes.
+- Use `Int` or `BigInt` for an identity column. Access requires `Int`. Declare an identity as a primary key for SQLite and MySQL. Keep `NotNull` unnamed.
+- Provide one plain identifier per argument. Start with an ASCII letter or underscore, then use ASCII letters, digits or underscores. Limits are 63 characters for PostgreSQL and Firebird, 64 for Access and MySQL, and 128 for the other providers. The library adds delimiters.
+- A `Check` expression compares its own numeric column (`SmallInt`, `Int`, `BigInt` or `Float`) to one signed 64-bit integer using `=`, `<>`, `<`, `<=`, `>` or `>=`. Use the original column spelling. SQL fragments, comments, functions and additional conditions are rejected.
+- Choose databases, schemas and object names from an application-owned list. Keep file paths and the number of definitions under application control. A syntactically valid name can still refer to an unauthorized object.
+- Finish configuring the builder before calling `Write`. It validates the definitions before emitting text. The caller owns and disposes the writer. Use a separate builder per operation and discard incomplete files after I/O failures.
+
+## Upgrading from 1.2.0
+
+Version 2 targets `net10.0` only. The fluent interfaces and `DatabaseFactory.Create` remain the public entry points. Rebuild custom subclasses against the new provider constructors and typed factories. Review existing names, lengths, expressions and generated scripts before deployment. Columns and constraints that were previously omitted now appear in the script.
+
+## Development
+
+```sh
+dotnet restore --locked-mode
+dotnet test -c Release --no-restore
+dotnet pack AnyDataBaseFluent/AnyDataBaseFluent.csproj -c Release --no-build -o artifacts
+```

@@ -1,58 +1,132 @@
-﻿using System.IO;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using AnyDataBaseFluent.EnumTypes;
 using AnyDataBaseFluent.Interfaces;
 
-namespace AnyDataBaseFluent
+namespace AnyDataBaseFluent;
+
+/// <summary>Builds a constraint without accepting arbitrary SQL expressions.</summary>
+public abstract partial class ConstraintBase(DatabaseType provider) : IConstraint
 {
-    /// <summary>
-    /// Base class for creating a constraint. Use this instead of implementing <see cref="IConstraint"/> directly.
-    /// </summary>
-    public abstract class ConstraintBase : IConstraint
+    private string? _schema;
+    private string? _table;
+    private string? _column;
+    private string? _checkColumn;
+    private string? _check;
+
+    internal string? Name { get; private set; }
+    internal ConstraintType Type { get; private set; }
+    internal bool IsTableConstraint => Type == ConstraintType.ForeignKey ||
+        (provider == DatabaseType.MYSQL && Type is ConstraintType.PrimaryKey or ConstraintType.Unique);
+
+    public IConstraint WithName(string name)
     {
-        protected string Name { get; set; }
-        protected ConstraintType Type { get; set; }
-        protected string Schema { get; set; }
-        protected string Table { get; set; }
-        protected string Column { get; set; }
-        protected string Expression { get; set; }
+        Name = provider.Quote(name);
+        return this;
+    }
 
-        /// <inheritdoc />
-        public IConstraint WithName(string name)
+    public IConstraint UsingSchema(string schema)
+    {
+        _schema = provider.QuoteSchema(schema);
+        return this;
+    }
+
+    public IConstraint OfType(ConstraintType type)
+    {
+        if (!Enum.IsDefined(type))
+            throw new ArgumentOutOfRangeException(nameof(type));
+        if (type == ConstraintType.Check && provider == DatabaseType.ACCESS)
+            throw new NotSupportedException("Access CHECK constraints are not supported.");
+        Type = type;
+        return this;
+    }
+
+    public IConstraint HasReferenceTo(string tableName, string columnName)
+    {
+        var table = provider.Quote(tableName);
+        var column = provider.Quote(columnName);
+        _table = table;
+        _column = column;
+        return this;
+    }
+
+    // Parse one comparison. Never forward a caller's expression verbatim.
+    [GeneratedRegex(@"\A *([A-Za-z_][A-Za-z0-9_]{0,127}) *(<=|>=|<>|=|<|>) *(-?[0-9]{1,19}) *\z",
+        RegexOptions.CultureInvariant, 100)]
+    private static partial Regex Comparison();
+
+    public IConstraint WithExpression(string expression)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        var match = expression.Length <= 256 ? Comparison().Match(expression) : Match.Empty;
+        if (!match.Success || !long.TryParse(match.Groups[3].ValueSpan, NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out long number))
+            throw new ArgumentException("Expected one column compared to a signed integer.", nameof(expression));
+
+        _checkColumn = provider.Quote(match.Groups[1].Value);
+        _check = string.Create(CultureInfo.InvariantCulture, $"{_checkColumn} {match.Groups[2].Value} {number}");
+        return this;
+    }
+
+    internal void Validate(string? owner)
+    {
+        if (Type == default)
+            throw new InvalidOperationException("A constraint type is required.");
+        if ((Type == ConstraintType.ForeignKey) != (_table is not null))
+            throw new InvalidOperationException("Only a foreign key must specify a reference.");
+        if ((Type == ConstraintType.Check) != (_check is not null))
+            throw new InvalidOperationException("Only a CHECK constraint must specify a comparison.");
+        if (_checkColumn is not null && owner is not null && _checkColumn != owner)
+            throw new InvalidOperationException("CHECK must compare the column that owns it.");
+        if (Type == ConstraintType.NotNull && Name is not null)
+            throw new NotSupportedException("Use an unnamed NOT NULL constraint.");
+    }
+
+    public void Write(StreamWriter writer)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        Validate(null);
+        if (IsTableConstraint && provider == DatabaseType.MYSQL)
+            throw new InvalidOperationException("Write this MySQL constraint as part of a table.");
+        WriteTo(writer, null, null);
+    }
+
+    internal void WriteTo(StreamWriter writer, string? schema, string? owner)
+    {
+        if (Name is not null)
         {
-            Name = name;
-            return this;
+            writer.Write("CONSTRAINT ");
+            writer.Write(Name);
+            writer.Write(' ');
         }
 
-        /// <inheritdoc />
-        public IConstraint UsingSchema(string schema)
+        switch (Type)
         {
-            Schema = schema;
-            return this;
+            case ConstraintType.NotNull:
+                writer.Write("NOT NULL");
+                break;
+            case ConstraintType.PrimaryKey:
+            case ConstraintType.Unique:
+                writer.Write(Type == ConstraintType.PrimaryKey ? "PRIMARY KEY" : "UNIQUE");
+                if (owner is not null)
+                    writer.Write($" ({owner})");
+                break;
+            case ConstraintType.Check:
+                writer.Write("CHECK (");
+                writer.Write(_check);
+                writer.Write(')');
+                break;
+            case ConstraintType.ForeignKey:
+                if (owner is not null)
+                    writer.Write($"FOREIGN KEY ({owner}) ");
+                writer.Write("REFERENCES ");
+                writer.WriteQualifiedName(_schema ?? schema, _table!);
+                writer.Write(" (");
+                writer.Write(_column);
+                writer.Write(')');
+                break;
+            default:
+                throw new InvalidOperationException("A constraint type is required.");
         }
-
-        /// <inheritdoc />
-        public IConstraint OfType(ConstraintType type)
-        {
-            Type = type;
-            return this;
-        }
-
-        /// <inheritdoc />
-        public IConstraint HasReferenceTo(string tableName, string columnName)
-        {
-            Table = tableName;
-            Column = columnName;
-            return this;
-        }
-
-        /// <inheritdoc />
-        public IConstraint WithExpression(string expression)
-        {
-            Expression = expression;
-            return this;
-        }
-
-        /// <inheritdoc />
-        public abstract void Write(StreamWriter writer);
     }
 }

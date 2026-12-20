@@ -5,6 +5,8 @@ VisualStudioVersion = 16.0.30011.22
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnyDataBaseFluent", "AnyDataBaseFluent\AnyDataBaseFluent.csproj", "{FC67E7E0-2249-4AB5-8C9C-F5F944AA0FE7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AnyDataBaseFluent.Tests", "AnyDataBaseFluent.Tests\AnyDataBaseFluent.Tests.csproj", "{821F1ECE-644D-49C3-AA2A-FDBE553123B9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{FC67E7E0-2249-4AB5-8C9C-F5F944AA0FE7}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FC67E7E0-2249-4AB5-8C9C-F5F944AA0FE7}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FC67E7E0-2249-4AB5-8C9C-F5F944AA0FE7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{821F1ECE-644D-49C3-AA2A-FDBE553123B9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{821F1ECE-644D-49C3-AA2A-FDBE553123B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{821F1ECE-644D-49C3-AA2A-FDBE553123B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{821F1ECE-644D-49C3-AA2A-FDBE553123B9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

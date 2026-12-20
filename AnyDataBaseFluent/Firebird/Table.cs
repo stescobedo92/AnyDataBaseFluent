@@ -1,29 +1,10 @@
-﻿#region License
 // Copyright 2021 Sergio Triana Escobedo
-#endregion
 
-using System.IO;
-using AnyDataBaseFluent.Exception;
-using AnyDataBaseFluent.Interfaces;
-using AnyDataBaseFluent.Resources;
+using AnyDataBaseFluent.EnumTypes;
 
-namespace AnyDataBaseFluent.Firebird
+namespace AnyDataBaseFluent.Firebird;
+
+public class Table() : TableBase(DatabaseType.FIREBIRD)
 {
-	public class Table : TableBase
-	{
-		protected override void WriteTableBegin(StreamWriter writer)
-		{
-			if (string.IsNullOrEmpty(Name))
-			{
-				throw new AnyDatabaseFluentFirebirdException(Resource_Designer.TableNameEmptyErrorMessage);
-			}
-
-			writer.WriteLine($"CREATE TABLE \"{Name}\"");
-			writer.WriteLine("(");
-		}
-
-		protected override void WriteTableEnd(StreamWriter writer) => writer.WriteLine(");");
-
-		protected override IColumn CreateColumn() => new Column();
-	}
+    protected override ColumnBase CreateColumn() => new Column();
 }

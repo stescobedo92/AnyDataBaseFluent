@@ -25,7 +25,7 @@ namespace AnyDataBaseFluent.Interfaces
 		/// is called, the schema is passed down. Set isFinal to true override this behavior.
 		/// </summary>
 		/// <param name="schema">The schema to create the table with.</param>
-		/// <param name="isFinal">True to make the the schema immutable.</param>
+		/// <param name="isFinal">True to keep this schema when the database supplies its default.</param>
 		ITable UsingSchema(string schema, bool isFinal);
 
 		/// <summary>

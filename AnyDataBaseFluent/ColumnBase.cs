@@ -1,86 +1,149 @@
-﻿using System;
-using System.Collections.Generic;
 using System.Data;
-using System.IO;
+using AnyDataBaseFluent.EnumTypes;
 using AnyDataBaseFluent.Interfaces;
 
-namespace AnyDataBaseFluent
+namespace AnyDataBaseFluent;
+
+/// <summary>Builds a column and its inline and table-level constraints.</summary>
+public abstract class ColumnBase(DatabaseType provider) : IColumn
 {
-    /// <summary>
-    /// Base class for creating a column. Use this instead of implementing <see cref="IColumn"/> directly.
-    /// </summary>
-    public abstract class ColumnBase : IColumn
+    private readonly List<ConstraintBase> _constraints = [];
+    private string? _schema;
+    private string? _sqlType;
+    private SqlDbType _type;
+
+    internal string Name { get; private set; } = string.Empty;
+    internal bool IsIdentity { get; private set; }
+    internal bool IsPrimaryKey => _constraints.Exists(c => c.Type == ConstraintType.PrimaryKey);
+
+    protected abstract ConstraintBase CreateConstraint();
+
+    public IColumn WithName(string name)
     {
-        protected string Schema { get; set; }
-        protected string Name { get; set; }
-        protected SqlDbType Type { get; set; }
-        protected int Size { get; set; }
-        protected bool AutoIncrementing { get; set; }
-        protected List<IConstraint> Constraints { get; }
+        Name = provider.Quote(name);
+        return this;
+    }
 
-        protected abstract void WriteColumn(StreamWriter writer);
-        protected abstract IConstraint CreateConstraint();
+    public IColumn UsingSchema(string schema)
+    {
+        _schema = provider.QuoteSchema(schema);
+        return this;
+    }
 
-        protected ColumnBase()
+    public IColumn OfType(SqlDbType type) => SetType(type, null);
+    public IColumn OfType(SqlDbType type, int size) => SetType(type, size);
+
+    private IColumn SetType(SqlDbType type, int? size)
+    {
+        _sqlType = SqlTypes.Resolve(provider, type, size);
+        _type = type;
+        return this;
+    }
+
+    public IColumn IsAutoIncrementing()
+    {
+        IsIdentity = true;
+        return this;
+    }
+
+    public IColumn HasConstraint(Action<IConstraint> constraint)
+    {
+        ArgumentNullException.ThrowIfNull(constraint);
+        var definition = CreateConstraint();
+        constraint(definition);
+        _constraints.Add(definition);
+        return this;
+    }
+
+    internal void Validate(HashSet<string> names)
+    {
+        if (Name.Length == 0 || _sqlType is null)
+            throw new InvalidOperationException("A column requires a name and a type.");
+
+        int seen = 0;
+        foreach (var constraint in _constraints)
         {
-            Constraints = new List<IConstraint>();
+            constraint.Validate(Name);
+            if (constraint.Type == ConstraintType.Check &&
+                _type is not (SqlDbType.SmallInt or SqlDbType.Int or SqlDbType.BigInt or SqlDbType.Float))
+                throw new NotSupportedException("Integer comparisons require a numeric column.");
+            if (constraint.Name is not null && !names.Add(constraint.Name))
+                throw new InvalidOperationException("Duplicate constraint name.");
+            int flag = 1 << (int)constraint.Type;
+            if ((seen & flag) != 0 && constraint.Type != ConstraintType.Check)
+                throw new InvalidOperationException("Duplicate constraint on a column.");
+            seen |= flag;
         }
 
-        /// <inheritdoc />
-        public IColumn WithName(string name)
-        {
-            Name = name;
-            return this;
-        }
+        if (!IsIdentity)
+            return;
+        if (_type is not (SqlDbType.Int or SqlDbType.BigInt) ||
+            (provider == DatabaseType.ACCESS && _type != SqlDbType.Int))
+            throw new NotSupportedException("Identity requires Int or BigInt (Int for Access).");
+        if ((provider is DatabaseType.SQLITE or DatabaseType.MYSQL) && !IsPrimaryKey)
+            throw new InvalidOperationException("Identity requires a primary key for this provider.");
+    }
 
-        /// <inheritdoc />
-        public IColumn UsingSchema(string schema)
+    public void Write(StreamWriter writer)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        Validate(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        if (provider == DatabaseType.MYSQL && _constraints.Exists(c => c.IsTableConstraint))
+            throw new InvalidOperationException("Write MySQL keys as part of a table.");
+        WriteDefinition(writer);
+        foreach (var constraint in _constraints)
         {
-            Schema = schema;
-            return this;
+            if (!constraint.IsTableConstraint)
+                continue;
+            writer.Write(' ');
+            constraint.WriteTo(writer, _schema, null);
         }
+    }
 
-        /// <inheritdoc />
-        public IColumn OfType(SqlDbType type)
-        {
-            Type = type;
-            return this;
-        }
+    internal void WriteDefinition(StreamWriter writer)
+    {
+        writer.Write(Name);
+        writer.Write(' ');
+        if (IsIdentity && provider == DatabaseType.ACCESS)
+            writer.Write("COUNTER");
+        else
+            writer.Write(_sqlType);
 
-        /// <inheritdoc />
-        public IColumn OfType(SqlDbType type, int size)
+        if (IsIdentity)
         {
-            Type = type;
-            Size = size;
-            return this;
-        }
-
-        /// <inheritdoc />
-        public IColumn IsAutoIncrementing()
-        {
-            AutoIncrementing = true;
-            return this;
-        }
-
-        /// <inheritdoc />
-        public IColumn HasConstraint(Action<IConstraint> constraint)
-        {
-            var newConstraint = CreateConstraint();
-            constraint.Invoke(newConstraint);
-            Constraints.Add(newConstraint);
-            return this;
-        }
-
-        /// <inheritdoc />
-        public void Write(StreamWriter writer)
-        {
-            WriteColumn(writer);
-            
-            foreach (var constraint in Constraints)
+            writer.Write(provider switch
             {
-                constraint.UsingSchema(Schema);
-                constraint.Write(writer);
-            }
+                DatabaseType.SQLSERVER => " IDENTITY(1,1)",
+                DatabaseType.MYSQL => " AUTO_INCREMENT",
+                DatabaseType.ACCESS or DatabaseType.SQLITE => string.Empty,
+                _ => " GENERATED BY DEFAULT AS IDENTITY"
+            });
+        }
+
+        // NOT NULL precedes any named constraint, regardless of builder call order.
+        if (_constraints.Exists(c => c.Type == ConstraintType.NotNull))
+            writer.Write(" NOT NULL");
+
+        foreach (var constraint in _constraints)
+        {
+            if (constraint.IsTableConstraint || constraint.Type == ConstraintType.NotNull)
+                continue;
+            writer.Write(' ');
+            constraint.WriteTo(writer, null, null);
+            if (IsIdentity && provider == DatabaseType.SQLITE && constraint.Type == ConstraintType.PrimaryKey)
+                writer.Write(" AUTOINCREMENT");
+        }
+    }
+
+    internal void WriteTableConstraints(StreamWriter writer, string? schema)
+    {
+        foreach (var constraint in _constraints)
+        {
+            if (!constraint.IsTableConstraint)
+                continue;
+            writer.WriteLine(",");
+            writer.Write("    ");
+            constraint.WriteTo(writer, _schema ?? schema, Name);
         }
     }
 }

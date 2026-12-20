@@ -1,19 +1,10 @@
-﻿#region License
 // Copyright 2021 Sergio Triana Escobedo
-#endregion
 
-using System.IO;
-using AnyDataBaseFluent.Interfaces;
+using AnyDataBaseFluent.EnumTypes;
 
-namespace AnyDataBaseFluent.Sqlite
+namespace AnyDataBaseFluent.Sqlite;
+
+public class Database() : DatabaseBase(DatabaseType.SQLITE)
 {
-	public class Database : DatabaseBase
-	{
-		protected override ITable CreateTable() => new Table();
-
-		protected override void WriteUse(StreamWriter writer)
-		{
-			// SQLite does not support USE statement
-		}
-	}
+    protected override TableBase CreateTable() => new Table();
 }

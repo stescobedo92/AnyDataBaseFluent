@@ -1,18 +1,10 @@
-﻿#region License
 // Copyright 2021 Sergio Triana Escobedo
-#endregion
 
-using System.IO;
-using AnyDataBaseFluent.Interfaces;
+using AnyDataBaseFluent.EnumTypes;
 
-namespace AnyDataBaseFluent.Oracle
+namespace AnyDataBaseFluent.Oracle;
+
+public class Column() : ColumnBase(DatabaseType.ORACLE)
 {
-	public class Column : ColumnBase
-	{
-		protected override void WriteColumn(StreamWriter writer)
-		{
-		}
-
-		protected override IConstraint CreateConstraint() => new Constraint();
-	}
+    protected override ConstraintBase CreateConstraint() => new Constraint();
 }

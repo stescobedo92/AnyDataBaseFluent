@@ -1,15 +1,7 @@
-﻿#region License
 // Copyright 2021 Sergio Triana Escobedo
-#endregion
 
-using System.IO;
+using AnyDataBaseFluent.EnumTypes;
 
-namespace AnyDataBaseFluent.PostgreSql
-{
-	public class Constraint : ConstraintBase
-	{
-		public override void Write(StreamWriter writer)
-		{
-		}
-	}
-}
+namespace AnyDataBaseFluent.PostgreSql;
+
+public class Constraint() : ConstraintBase(DatabaseType.POSTGRESQL);

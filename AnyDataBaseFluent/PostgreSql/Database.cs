@@ -1,22 +1,10 @@
-﻿#region License
 // Copyright 2021 Sergio Triana Escobedo
-#endregion
 
-using System.IO;
-using AnyDataBaseFluent.Interfaces;
+using AnyDataBaseFluent.EnumTypes;
 
-namespace AnyDataBaseFluent.PostgreSql
+namespace AnyDataBaseFluent.PostgreSql;
+
+public class Database() : DatabaseBase(DatabaseType.POSTGRESQL)
 {
-	public class Database : DatabaseBase
-	{
-		protected override ITable CreateTable() => new Table();
-
-		protected override void WriteUse(StreamWriter writer)
-		{
-			if (!string.IsNullOrEmpty(Name))
-			{
-				writer.WriteLine($"\\c {Name}");
-			}
-		}
-	}
+    protected override TableBase CreateTable() => new Table();
 }

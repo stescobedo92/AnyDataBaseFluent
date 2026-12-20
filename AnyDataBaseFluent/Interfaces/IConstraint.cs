@@ -35,10 +35,10 @@ namespace AnyDataBaseFluent.Interfaces
 		IConstraint HasReferenceTo(string tableName, string columnName);
 
 		/// <summary>
-		/// Sets the check expression of the constraint.
-		/// Used with <see cref="ConstraintType.Check"/>.
+		/// Compares the owning numeric column to a signed 64-bit integer.
+		/// Only one comparison is accepted, for example <c>Quantity &gt; 0</c>.
 		/// </summary>
-		/// <param name="expression">The check constraint expression.</param>
+		/// <param name="expression">A comparison for <see cref="ConstraintType.Check"/>.</param>
 		IConstraint WithExpression(string expression);
 
 		/// <summary>

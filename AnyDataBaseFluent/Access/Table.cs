@@ -1,29 +1,10 @@
-﻿#region License
 // Copyright 2021 Sergio Triana Escobedo
-#endregion
 
-using System.IO;
-using AnyDataBaseFluent.Exception;
-using AnyDataBaseFluent.Interfaces;
-using AnyDataBaseFluent.Resources;
+using AnyDataBaseFluent.EnumTypes;
 
-namespace AnyDataBaseFluent.Access
+namespace AnyDataBaseFluent.Access;
+
+public class Table() : TableBase(DatabaseType.ACCESS)
 {
-	public class Table : TableBase
-	{
-		protected override void WriteTableBegin(StreamWriter writer)
-		{
-			if (string.IsNullOrEmpty(Name))
-			{
-				throw new AnyDataBaseFluentAccessException(Resource_Designer.TableNameEmptyErrorMessage);
-			}
-
-			writer.WriteLine($"CREATE TABLE [{Name}]");
-			writer.WriteLine("(");
-		}
-
-		protected override void WriteTableEnd(StreamWriter writer) => writer.WriteLine(");");
-
-		protected override IColumn CreateColumn() => new Column();
-	}
+    protected override ColumnBase CreateColumn() => new Column();
 }
